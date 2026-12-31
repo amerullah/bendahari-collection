@@ -41,6 +41,31 @@ const modalBackdrop = document.getElementById("modal-backdrop");
 const modalTitle = document.getElementById("modal-title");
 const modalBody = document.getElementById("modal-body");
 const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+const themeToggleBtn = document.getElementById("btn-theme-toggle");
+
+const THEME_STORAGE_KEY = "ebendahari_theme";
+
+const SUN_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+const MOON_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+function getCurrentTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function applyTheme(theme) {
+  const resolved = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = resolved;
+  localStorage.setItem(THEME_STORAGE_KEY, resolved);
+  const meta = document.getElementById("meta-theme-color");
+  if (meta) meta.setAttribute("content", resolved === "dark" ? "#0f172a" : "#059669");
+  if (themeToggleBtn) {
+    themeToggleBtn.innerHTML = resolved === "dark" ? SUN_ICON : MOON_ICON;
+    themeToggleBtn.title = resolved === "dark" ? "Tukar ke Tema Cerah" : "Tukar ke Tema Gelap";
+  }
+  const themeSelect = document.getElementById("set-theme");
+  if (themeSelect) themeSelect.value = resolved;
+}
 
 function showToast(message) {
   const container = document.getElementById("toast-container");
@@ -74,7 +99,7 @@ function navigateTo(view) {
   document.getElementById("page-title").textContent = meta.title;
   document.getElementById("page-subtitle").textContent = meta.subtitle;
 
-  document.querySelectorAll(".nav-item").forEach((btn) => {
+  document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === view);
   });
 
@@ -83,6 +108,7 @@ function navigateTo(view) {
   });
 
   sidebar.classList.remove("open");
+  sidebarBackdrop?.classList.remove("open");
   renderCurrentView();
 }
 
@@ -440,12 +466,24 @@ function exportTransactionsCSV() {
 }
 
 function bindGlobalEvents() {
-  document.querySelectorAll(".nav-item").forEach((btn) => {
+  document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.dataset.view));
   });
 
   document.getElementById("mobile-menu-btn").addEventListener("click", () => {
     sidebar.classList.toggle("open");
+    sidebarBackdrop?.classList.toggle("open");
+  });
+
+  sidebarBackdrop?.addEventListener("click", () => {
+    sidebar.classList.remove("open");
+    sidebarBackdrop.classList.remove("open");
+  });
+
+  themeToggleBtn?.addEventListener("click", () => {
+    const next = getCurrentTheme() === "dark" ? "light" : "dark";
+    applyTheme(next);
+    showToast(next === "dark" ? "Tema Gelap diaktifkan." : "Tema Cerah diaktifkan.");
   });
 
   document.getElementById("btn-quick-record").addEventListener("click", () => openTransactionModal());
@@ -542,6 +580,9 @@ function bindGlobalEvents() {
     } else if (e.target.id === "tx-method-select") {
       appState.txFilters.method = e.target.value;
       renderCurrentView();
+    } else if (e.target.id === "set-theme") {
+      applyTheme(e.target.value);
+      showToast(e.target.value === "dark" ? "Tema Gelap diaktifkan." : "Tema Cerah diaktifkan.");
     } else if (e.target.id === "import-json-input") {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -573,6 +614,7 @@ function bindGlobalEvents() {
   });
 }
 
+applyTheme(getCurrentTheme());
 bindGlobalEvents();
 navigateTo("dashboard");
 
