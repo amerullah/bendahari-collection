@@ -531,6 +531,13 @@ export function renderReports(container) {
                 <label class="form-label" for="set-receipt-prefix">Awalan Nombor Resit</label>
                 <input class="input" id="set-receipt-prefix" required value="${escapeHtml(settings.receiptPrefix)}" />
               </div>
+              <div class="form-group">
+                <label class="form-label" for="set-theme">Tema Paparan</label>
+                <select class="select" id="set-theme">
+                  <option value="light" ${document.documentElement.dataset.theme !== "dark" ? "selected" : ""}>Cerah (Light)</option>
+                  <option value="dark" ${document.documentElement.dataset.theme === "dark" ? "selected" : ""}>Gelap (Dark)</option>
+                </select>
+              </div>
               <div style="display:flex;justify-content:flex-end;">
                 <button type="submit" class="btn btn-primary">Simpan Tetapan</button>
               </div>
