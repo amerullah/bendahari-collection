@@ -123,6 +123,16 @@ function renderCurrentView() {
   else if (view === "members") renderMembers(container, appState.memberFilters);
   else if (view === "transactions") renderTransactions(container, appState.txFilters);
   else if (view === "reports") renderReports(container);
+
+  // Letak label pada setiap sel supaya jadual boleh jadi kad di telefon
+  container.querySelectorAll("table").forEach((table) => {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+      [...tr.children].forEach((td, i) => {
+        if (heads[i] && !td.hasAttribute("colspan")) td.dataset.label = heads[i];
+      });
+    });
+  });
 }
 
 function openTransactionModal(preset = {}) {
