@@ -914,7 +914,7 @@ img, svg, video { max-width: 100%; }
 
 /* Print Rules */
 @media print {
-  :root, :root[data-theme="dark"] {
+  :root, :root[data-theme="dark"], :root[data-theme="contrast"] {
     --bg-app: #ffffff;
     --bg-surface: #ffffff;
     --bg-subtle: #f8fafc;
@@ -1037,3 +1037,59 @@ img, svg, video { max-width: 100%; }
 .tx-side > strong { font-size: 15px; }
 .tx-actions { display: flex; gap: 6px; }
 @media (max-width: 768px) { .tx-item { padding: 11px 14px; } }
+
+
+/* Tema gelap kontras tinggi */
+:root[data-theme="contrast"] {
+  color-scheme: dark;
+  --bg-app: #000000;
+  --bg-surface: #000000;
+  --bg-subtle: #121212;
+  --bg-sidebar: #000000;
+  --bg-sidebar-hover: #262626;
+  --bg-sidebar-active: #00a86b;
+
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #e0e0e0;
+  --text-inverse: #ffffff;
+
+  --brand-primary: #00e68a;
+  --brand-primary-hover: #5cffb8;
+  --brand-primary-light: #003d24;
+  --brand-primary-text: #5cffb8;
+
+  --accent-blue: #66b3ff;
+  --accent-blue-light: #002a52;
+  --accent-amber: #ffd633;
+  --accent-amber-light: #403300;
+  --accent-red: #ff7b7b;
+  --accent-red-light: #4a0000;
+
+  --border-color: #8a8a8a;
+  --border-strong: #ffffff;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 2px #ffffff;
+}
+:root[data-theme="contrast"] .btn-primary,
+:root[data-theme="contrast"] .btn-whatsapp { color: #000000; font-weight: 800; }
+:root[data-theme="contrast"] .btn-primary:hover { color: #000000; }
+:root[data-theme="contrast"] .btn-danger { border: 1px solid var(--accent-red); }
+:root[data-theme="contrast"] .btn-danger:hover { background: #6b0000; }
+:root[data-theme="contrast"] .btn { border-width: 2px; }
+:root[data-theme="contrast"] .card,
+:root[data-theme="contrast"] .kpi-card,
+:root[data-theme="contrast"] .topbar,
+:root[data-theme="contrast"] .modal { border: 1px solid #ffffff; }
+:root[data-theme="contrast"] .sidebar { border-right: 1px solid #ffffff; }
+:root[data-theme="contrast"] .nav-item { color: #ffffff; }
+:root[data-theme="contrast"] .nav-item.active { color: #000000; font-weight: 800; }
+:root[data-theme="contrast"] .brand-subtitle,
+:root[data-theme="contrast"] .badge-label { color: #e0e0e0; }
+:root[data-theme="contrast"] .toast { background: #ffffff; color: #000000; border-left-color: #00a86b; }
+:root[data-theme="contrast"] .badge { border: 1px solid currentColor; }
+:root[data-theme="contrast"] .progress-track { background: #333333; border: 1px solid #ffffff; }
+:root[data-theme="contrast"] :focus-visible { outline: 3px solid #ffd633; outline-offset: 2px; }
+:root[data-theme="contrast"] .input::placeholder { color: #bdbdbd; }

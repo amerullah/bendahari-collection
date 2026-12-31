@@ -478,8 +478,9 @@ export function renderReports(container) {
               <div class="form-group">
                 <label class="form-label" for="set-theme">Tema Paparan</label>
                 <select class="select" id="set-theme">
-                  <option value="light" ${document.documentElement.dataset.theme !== "dark" ? "selected" : ""}>Cerah (Light)</option>
-                  <option value="dark" ${document.documentElement.dataset.theme === "dark" ? "selected" : ""}>Gelap (Dark)</option>
+                  <option value="light" ${!["dark", "contrast"].includes(document.documentElement.dataset.theme) ? "selected" : ""}>Cerah</option>
+                  <option value="dark" ${document.documentElement.dataset.theme === "dark" ? "selected" : ""}>Gelap</option>
+                  <option value="contrast" ${document.documentElement.dataset.theme === "contrast" ? "selected" : ""}>Gelap Kontras Tinggi</option>
                 </select>
               </div>
               <div style="display:flex;justify-content:flex-end;">

@@ -14,10 +14,10 @@
       try {
         var saved = localStorage.getItem("ebendahari_theme");
         var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        var theme = saved === "dark" || saved === "light" || saved === "contrast" ? saved : (prefersDark ? "dark" : "light");
         document.documentElement.dataset.theme = theme;
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#0f172a" : "#059669");
+        if (meta) meta.setAttribute("content", theme === "contrast" ? "#000000" : theme === "dark" ? "#0f172a" : "#059669");
       } catch (e) {}
     })();
   </script>

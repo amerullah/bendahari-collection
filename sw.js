@@ -1,4 +1,4 @@
-const CACHE_NAME = "ebendahari-pwa-v6";
+const CACHE_NAME = "ebendahari-pwa-v7";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
