@@ -1,6 +1,31 @@
 import { store } from "./store.js";
 import { formatMYR, formatDate, escapeHtml, buildWhatsAppLink } from "./utils.js";
 
+function renderTxList(rows, withDelete) {
+  if (rows.length === 0) return `<div class="empty-state">Tiada transaksi.</div>`;
+  return `<ul class="tx-list">${rows
+    .map((tx) => {
+      const cmp = store.getCampaignById(tx.campaignId);
+      return `
+        <li class="tx-item">
+          <div class="tx-main">
+            <strong class="tx-name">${escapeHtml(tx.payerName)}</strong>
+            <span class="tx-sub">${escapeHtml(cmp ? cmp.title : "-")} · ${escapeHtml(tx.method)}</span>
+            <span class="tx-sub">${formatDate(tx.date)} · <span class="mono">${escapeHtml(tx.receiptNo)}</span></span>
+            ${tx.notes ? `<span class="tx-sub tx-note">${escapeHtml(tx.notes)}</span>` : ""}
+          </div>
+          <div class="tx-side">
+            <strong class="amount-positive">${formatMYR(tx.amount)}</strong>
+            <div class="tx-actions">
+              <button class="btn btn-secondary btn-sm" data-action="view-receipt" data-id="${tx.id}">Resit</button>
+              ${withDelete ? `<button class="btn btn-danger btn-sm" data-action="delete-transaction" data-id="${tx.id}">Padam</button>` : ""}
+            </div>
+          </div>
+        </li>`;
+    })
+    .join("")}</ul>`;
+}
+
 export function renderDashboard(container) {
   const stats = store.getSummaryStats();
   const campaigns = store.getCampaigns();
@@ -102,45 +127,7 @@ export function renderDashboard(container) {
         <h2 class="card-title">Transaksi Terkini</h2>
         <button class="btn btn-secondary btn-sm" data-nav="transactions">Semua Transaksi</button>
       </div>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>No. Resit</th>
-              <th>Tarikh</th>
-              <th>Pembayar</th>
-              <th>Tabung</th>
-              <th>Kaedah</th>
-              <th class="text-right">Amaun</th>
-              <th class="text-right">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${
-              transactions.length === 0
-                ? `<tr><td colspan="7" class="empty-state">Tiada transaksi direkodkan.</td></tr>`
-                : transactions
-                    .map((tx) => {
-                      const cmp = store.getCampaignById(tx.campaignId);
-                      return `
-                        <tr>
-                          <td class="mono">${escapeHtml(tx.receiptNo)}</td>
-                          <td>${formatDate(tx.date)}</td>
-                          <td><strong>${escapeHtml(tx.payerName)}</strong></td>
-                          <td>${escapeHtml(cmp ? cmp.title : "-")}</td>
-                          <td><span class="badge badge-neutral">${escapeHtml(tx.method)}</span></td>
-                          <td class="text-right amount-positive">${formatMYR(tx.amount)}</td>
-                          <td class="text-right">
-                            <button class="btn btn-secondary btn-sm" data-action="view-receipt" data-id="${tx.id}">Resit</button>
-                          </td>
-                        </tr>
-                      `;
-                    })
-                    .join("")
-            }
-          </tbody>
-        </table>
-      </div>
+      ${renderTxList(transactions, false)}
     </div>
   `;
 }
@@ -413,50 +400,7 @@ export function renderTransactions(container, filters) {
         <h2 class="card-title">Senarai Transaksi (${filtered.length} rekod)</h2>
         <span class="amount-positive">Jumlah Paparan: ${formatMYR(filteredSum)}</span>
       </div>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>No. Resit</th>
-              <th>Tarikh</th>
-              <th>Pembayar</th>
-              <th>Tabung</th>
-              <th>Kaedah</th>
-              <th>Catatan</th>
-              <th class="text-right">Amaun</th>
-              <th class="text-right">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${
-              filtered.length === 0
-                ? `<tr><td colspan="8" class="empty-state">Tiada transaksi ditemui.</td></tr>`
-                : filtered
-                    .map((tx) => {
-                      const cmp = store.getCampaignById(tx.campaignId);
-                      return `
-                        <tr>
-                          <td class="mono">${escapeHtml(tx.receiptNo)}</td>
-                          <td>${formatDate(tx.date)}</td>
-                          <td><strong>${escapeHtml(tx.payerName)}</strong></td>
-                          <td>${escapeHtml(cmp ? cmp.title : "-")}</td>
-                          <td><span class="badge badge-neutral">${escapeHtml(tx.method)}</span></td>
-                          <td style="max-width:200px;color:var(--text-muted);">${escapeHtml(tx.notes || "-")}</td>
-                          <td class="text-right amount-positive">${formatMYR(tx.amount)}</td>
-                          <td class="text-right">
-                            <div style="display:inline-flex;gap:6px;">
-                              <button class="btn btn-secondary btn-sm" data-action="view-receipt" data-id="${tx.id}">Resit</button>
-                              <button class="btn btn-danger btn-sm" data-action="delete-transaction" data-id="${tx.id}">Padam</button>
-                            </div>
-                          </td>
-                        </tr>
-                      `;
-                    })
-                    .join("")
-            }
-          </tbody>
-        </table>
-      </div>
+      ${renderTxList(filtered, true)}
     </div>
   `;
 }
