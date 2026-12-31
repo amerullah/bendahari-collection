@@ -943,3 +943,25 @@ html, body {
     display: none;
   }
 }
+
+/* Receipt actions & improved layout */
+.receipt-actions { flex-wrap: wrap; justify-content: flex-end; }
+.receipt-actions .btn { text-decoration: none; }
+.receipt-details + .receipt-details { margin-top: 10px; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table thead th { position: sticky; top: 0; background: var(--bg-subtle); z-index: 1; }
+@media (max-width: 768px) {
+  .receipt-actions .btn { flex: 1 1 45%; justify-content: center; text-align: center; }
+  .receipt-box { padding: 16px; }
+  .receipt-line { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Cetak resit sahaja */
+@media print {
+  body.printing-receipt .app-layout { display: none !important; }
+  body.printing-receipt .modal-backdrop { position: static; display: block; }
+  body.printing-receipt .modal { border: 0; }
+  body.printing-receipt .receipt-box { border: 1.5px solid #94a3b8; max-width: 380px; margin: 0 auto; }
+  @page { margin: 12mm; }
+}

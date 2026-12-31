@@ -1,5 +1,5 @@
 import { store } from "./store.js";
-import { formatMYR, formatDate, escapeHtml, downloadFile, todayISO } from "./utils.js";
+import { formatMYR, formatDate, escapeHtml, downloadFile, todayISO, buildWhatsAppLink } from "./utils.js";
 import {
   renderDashboard,
   renderCampaigns,
@@ -11,23 +11,23 @@ import {
 const VIEW_META = {
   dashboard: {
     title: "Papan Pemuka",
-    subtitle: "Ringkasan prestasi kutipan dana dan yuran semasa",
+    subtitle: "Ringkasan wang masuk",
   },
   campaigns: {
     title: "Tabung & Kutipan",
-    subtitle: "Urus kempen kutipan, yuran tahunan dan sasaran dana",
+    subtitle: "Urus tabung dan sasaran kutipan",
   },
   members: {
     title: "Ahli & Tunggakan",
-    subtitle: "Semak status bayaran ahli dan hantar peringatan pantas",
+    subtitle: "Semak siapa belum bayar dan hantar peringatan",
   },
   transactions: {
     title: "Rekod Transaksi",
-    subtitle: "Buku lejar bayaran masuk, carian dan jana resit rasmi",
+    subtitle: "Senarai bayaran, cari dan buka resit",
   },
   reports: {
     title: "Laporan & Tetapan",
-    subtitle: "Penyata kutipan untuk mesyuarat, sandaran data dan profil organisasi",
+    subtitle: "Laporan, simpanan data dan tetapan",
   },
 };
 
@@ -256,50 +256,114 @@ function openTransactionModal(preset = {}) {
   });
 }
 
+function buildReceiptInfo(tx) {
+  const cmp = store.getCampaignById(tx.campaignId);
+  const member = tx.memberId ? store.getMemberById(tx.memberId) : null;
+  let paidTotal = 0;
+  let balance = null;
+  if (member) {
+    paidTotal = store.getMemberPaidForCampaign(member.id, tx.campaignId);
+    if (cmp && cmp.feeType === "fixed" && cmp.fixedAmount > 0) {
+      balance = Math.max(0, Number(cmp.fixedAmount) - paidTotal);
+    }
+  }
+  return { cmp, member, paidTotal, balance };
+}
+
+function buildReceiptText(tx, info, settings) {
+  const lines = [
+    `*RESIT BAYARAN - ${settings.orgName}*`,
+    `No. Resit: ${tx.receiptNo}`,
+    `Tarikh: ${formatDate(tx.date)}`,
+    `Nama: ${tx.payerName}`,
+    `Tabung: ${info.cmp ? info.cmp.title : "-"}`,
+    `Bayar guna: ${tx.method}`,
+    `Jumlah: ${formatMYR(tx.amount)}`,
+  ];
+  if (info.member && info.balance !== null) {
+    lines.push(info.balance > 0 ? `Baki belum bayar: ${formatMYR(info.balance)}` : "Status: LUNAS");
+  }
+  lines.push(`Bendahari: ${settings.treasurerName}`, "Terima kasih.");
+  return lines.join("\n");
+}
+
 function openReceiptModal(txId) {
   const tx = store.getTransactionById(txId);
   if (!tx) return;
-  const cmp = store.getCampaignById(tx.campaignId);
   const settings = store.getSettings();
+  const info = buildReceiptInfo(tx);
+  const { cmp, member } = info;
+  const waUrl = member && member.phone ? buildWhatsAppLink(member.phone, buildReceiptText(tx, info, settings)) : null;
+
+  const statusLine =
+    member && info.balance !== null
+      ? `
+        <div class="receipt-line"><span>Jumlah Sudah Bayar</span><strong>${formatMYR(info.paidTotal)}</strong></div>
+        <div class="receipt-line"><span>Baki Belum Bayar</span><strong>${
+          info.balance > 0 ? formatMYR(info.balance) : '<span class="badge badge-success">LUNAS</span>'
+        }</strong></div>`
+      : "";
 
   openModal(
-    "Resit Rasmi Kutipan",
+    "Resit Bayaran",
     `
-      <div class="receipt-box">
+      <div class="receipt-box" id="receipt-print-area">
         <div class="receipt-header">
           <div class="receipt-org">${escapeHtml(settings.orgName)}</div>
-          <span class="receipt-tag">RESIT RASMI PENERIMAAN</span>
+          <span class="receipt-tag">RESIT BAYARAN</span>
         </div>
 
         <div class="receipt-details">
           <div class="receipt-line"><span>No. Resit</span><strong class="mono">${escapeHtml(tx.receiptNo)}</strong></div>
           <div class="receipt-line"><span>Tarikh</span><strong>${formatDate(tx.date)}</strong></div>
-          <div class="receipt-line"><span>Diterima Daripada</span><strong>${escapeHtml(tx.payerName)}</strong></div>
-          <div class="receipt-line"><span>Untuk Tabung</span><strong>${escapeHtml(cmp ? cmp.title : "-")}</strong></div>
-          <div class="receipt-line"><span>Kaedah Bayaran</span><strong>${escapeHtml(tx.method)}</strong></div>
+          <div class="receipt-line"><span>Nama Pembayar</span><strong>${escapeHtml(tx.payerName)}</strong></div>
+          ${member ? `<div class="receipt-line"><span>Jenis Ahli</span><span>${escapeHtml(member.category)}</span></div>` : `<div class="receipt-line"><span>Jenis</span><span>Bukan ahli / derma</span></div>`}
+          ${member && member.phone ? `<div class="receipt-line"><span>No. Telefon</span><span>${escapeHtml(member.phone)}</span></div>` : ""}
+          <div class="receipt-line"><span>Bayaran Untuk</span><strong>${escapeHtml(cmp ? cmp.title : "-")}</strong></div>
+          <div class="receipt-line"><span>Bayar Guna</span><strong>${escapeHtml(tx.method)}</strong></div>
           ${tx.notes ? `<div class="receipt-line"><span>Catatan</span><span>${escapeHtml(tx.notes)}</span></div>` : ""}
         </div>
 
         <div class="receipt-amount-box">
-          <span>Jumlah Diterima</span>
+          <span>Jumlah Dibayar</span>
           <strong>${formatMYR(tx.amount)}</strong>
         </div>
 
+        ${statusLine ? `<div class="receipt-details">${statusLine}</div>` : ""}
+
         <div class="receipt-footer">
           Disahkan oleh: <strong>${escapeHtml(settings.treasurerName)}</strong> (Bendahari)<br />
-          Resit ini dijana secara elektronik melalui sistem e-Bendahari.
+          Resit ini dijana oleh komputer. Tandatangan tidak perlu.
         </div>
       </div>
 
-      <div class="form-actions no-print">
+      <div class="form-actions no-print receipt-actions">
         <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Tutup</button>
+        <button type="button" class="btn btn-secondary" id="btn-copy-receipt">Salin Teks</button>
+        ${waUrl ? `<a class="btn btn-whatsapp" href="${waUrl}" target="_blank" rel="noopener">Hantar WhatsApp</a>` : ""}
         <button type="button" class="btn btn-primary" id="btn-print-receipt">Cetak / Simpan PDF</button>
       </div>
     `
   );
 
   document.getElementById("modal-cancel-btn").addEventListener("click", closeModal);
-  document.getElementById("btn-print-receipt").addEventListener("click", () => window.print());
+  document.getElementById("btn-print-receipt").addEventListener("click", () => {
+    document.body.classList.add("printing-receipt");
+    const done = () => {
+      document.body.classList.remove("printing-receipt");
+      window.removeEventListener("afterprint", done);
+    };
+    window.addEventListener("afterprint", done);
+    window.print();
+  });
+  document.getElementById("btn-copy-receipt").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(buildReceiptText(tx, info, settings).replace(/\*/g, ""));
+      showToast("Teks resit disalin.");
+    } catch (e) {
+      showToast("Tidak dapat salin teks.");
+    }
+  });
 }
 
 function openCampaignModal(existingId = null) {
@@ -465,6 +529,17 @@ function exportTransactionsCSV() {
   showToast("Fail CSV berjaya dimuat turun.");
 }
 
+let renderTimer = null;
+function debouncedRender(inputId) {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    renderCurrentView();
+    const input = document.getElementById(inputId);
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+  }, 200);
+}
+
 function bindGlobalEvents() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.dataset.view));
@@ -554,16 +629,10 @@ function bindGlobalEvents() {
   document.getElementById("main-content").addEventListener("input", (e) => {
     if (e.target.id === "member-search-input") {
       appState.memberFilters.query = e.target.value;
-      renderCurrentView();
-      const input = document.getElementById("member-search-input");
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
+      debouncedRender("member-search-input");
     } else if (e.target.id === "tx-search-input") {
       appState.txFilters.query = e.target.value;
-      renderCurrentView();
-      const input = document.getElementById("tx-search-input");
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
+      debouncedRender("tx-search-input");
     }
   });
 
