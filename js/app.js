@@ -99,7 +99,7 @@ function navigateTo(view) {
   document.getElementById("page-title").textContent = meta.title;
   document.getElementById("page-subtitle").textContent = meta.subtitle;
 
-  document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === view);
   });
 
@@ -466,7 +466,7 @@ function exportTransactionsCSV() {
 }
 
 function bindGlobalEvents() {
-  document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.dataset.view));
   });
 
